@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Randomization, Exchangeability, Ignorability — BDA3 Exercise 8.10.1</title>
+    <meta name="description"
+        content="BDA3 Exercise 8.1: why randomization, exchangeability and ignorability are three different things. Every claim is settled by reading one causal graph — which arrows point into I, which point into y, and which paths between them are open.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400;1,6..72,600&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <!-- MathJax for LaTeX rendering -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: 'Newsreader', Georgia, serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-size: 1.125rem;
+            line-height: 1.75;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .ui-text { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .mono-text { font-family: 'JetBrains Mono', monospace; }
+
+        p { margin-bottom: 1.25rem; color: #334155; }
+        strong { color: #0f172a; }
+
+        .callout-box {
+            border-left: 3px solid #334155;
+            background: #f8fafc;
+            border-radius: 0 0.5rem 0.5rem 0;
+            border-top: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .math-plate {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1.25rem 1.5rem;
+            margin: 1.25rem 0;
+            text-align: center;
+            overflow-x: auto;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        /* Graph figures */
+        .dag-figure {
+            margin: 2rem 0;
+            padding: 1.25rem 1.5rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            background: #ffffff;
+        }
+        .dag-figure svg { width: 100%; height: auto; display: block; }
+        .dag-title { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+        .dag-btn {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.75rem;
+            padding: 0.3rem 0.7rem;
+            border-radius: 0.3rem;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            transition: background .15s;
+        }
+        .dag-btn:hover { background: #f1f5f9; }
+        .dag-btn.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+        .dag-caption { font-family: 'Inter', sans-serif; font-size: 0.86rem; line-height: 1.6; color: #334155; }
+        .path-row { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.2rem 0; }
+        .chip { font-family: 'Inter', sans-serif; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.12rem 0.5rem; border-radius: 0.25rem; white-space: nowrap; }
+        .chip-open { background: #fde68a; color: #78350f; }
+        .chip-blocked { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .chip-yes { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .chip-no { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .chip-mid { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+        .verdict { font-family: 'Inter', sans-serif; font-size: 0.78rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid #e2e8f0; border-radius: 0.35rem; background: #f8fafc; }
+        .legend-swatch { display: inline-block; width: 26px; height: 9px; border-radius: 5px; vertical-align: middle; margin-right: 6px; }
+        .lab-toggle { font-family: 'Inter', sans-serif; font-size: 0.8rem; display: flex; align-items: center; gap: 0.45rem; color: #334155; cursor: pointer; user-select: none; }
+        .lab-toggle input { accent-color: #0f172a; }
+        table.plain td, table.plain th { vertical-align: top; }
+    </style>
+</head>
+
+<body class="antialiased selection:bg-slate-200 selection:text-slate-900">
+    <div class="max-w-[1100px] mx-auto px-4 sm:px-8 md:px-12 py-8">
+
+        <!-- Navigation -->
+        <nav class="mb-8 flex items-center justify-between border-b border-slate-200/80 pb-3.5">
+            <a href="../../index.html"
+                class="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors ui-text uppercase tracking-wider">
+                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+                Portfolio Index
+            </a>
+            <div class="flex items-center gap-3 text-xs text-slate-400 ui-text">
+                <span>BDA3 Study Notes</span>
+                <span>/</span>
+                <span class="text-slate-600 font-medium">Chapter 8</span>
+            </div>
+        </nav>
+
+        <!-- Header -->
+        <header class="mb-10">
+            <div class="flex flex-wrap items-center gap-2 mb-4">
+                <span class="px-2.5 py-1 bg-slate-100 border border-slate-200 text-slate-700 rounded text-xs font-semibold tracking-wide uppercase ui-text">
+                    BDA3 • Chapter 8 • Exercise 1
+                </span>
+                <span class="px-2.5 py-1 bg-slate-100 border border-slate-200 text-slate-600 rounded text-xs font-medium tracking-wide uppercase ui-text">
+                    Causal Graphs
+                </span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.15] text-slate-900 ui-text mb-4">
+                Randomization, Exchangeability, Ignorability: Three Regions of One Graph
+            </h1>
+
+            <p class="text-lg md:text-xl text-slate-600 font-serif leading-relaxed italic mb-6">
+                Six tempting claims about how these ideas imply or require one another—all false, all with a kernel of truth. Rather than memorising six examples, we draw one causal graph and learn to read it. Once you can see which arrows point into $I$, which point into $y$, and which paths between them are open, you can manufacture your own counterexamples on demand.
+            </p>
+
+            <div class="flex flex-wrap items-center justify-between text-xs text-slate-500 border-y border-slate-200/80 py-3.5 gap-3 ui-text">
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold text-slate-900">Saurabh Kumar Pandey</span>
+                    <span>•</span>
+                    <span>Gelman et al., BDA3 §8.10, Exercise 1</span>
+                </div>
+                <div class="flex items-center gap-4 text-slate-400">
+                    <span>Reading Time: ~25 mins</span>
+                    <span>•</span>
+                    <span>Study Notes</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="space-y-12">
+
+            <!-- Section 0: The exercise -->
+            <section id="exercise">
+                <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 ui-text mb-6">
+                    0. The Exercise
+                </h2>
+
+                <p>
+                    The concepts of <strong>randomization</strong>, <strong>exchangeability</strong> and <strong>ignorability</strong> are often confused. The exercise gives six statements; for each we must explain <em>why it is false</em> and also <em>why it has a kernel of truth</em>:
+                </p>
+
+                <div class="my-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <table class="w-full text-left ui-text text-sm plain">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <tr><th class="px-5 py-3">Claim</th><th class="px-5 py-3">Statement</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(a)</td><td class="px-5 py-3">Randomization <em>implies</em> exchangeability: with a randomized design, an exchangeable model for $y^{\text{obs}}_1,\dots,y^{\text{obs}}_n$ is appropriate.</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(b)</td><td class="px-5 py-3">Randomization is <em>required</em> for exchangeability.</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(c)</td><td class="px-5 py-3">Randomization <em>implies</em> ignorability.</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(d)</td><td class="px-5 py-3">Randomization is <em>required</em> for ignorability.</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(e)</td><td class="px-5 py-3">Ignorability <em>implies</em> exchangeability.</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(f)</td><td class="px-5 py-3">Ignorability is <em>required</em> for exchangeability.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p>
+                    Notice the shape: three concepts, taken in pairs, each pair tested in both directions ("implies" and "is required for"). If we can see <em>what kind of thing</em> each concept is, all six collapse together.
+                </p>
+            </section>
+
+            <!-- Section 1: The one picture -->
+            <section id="one-picture">
+                <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 ui-text mb-6">
+                    1. The Whole Argument in One Picture
+                </h2>
+
+                <p>
+                    Every data set is the product of two processes. <strong>Nature</strong> produces outcomes $y$ from parameters $\theta$ and covariates $x$. <strong>The data collector</strong> produces inclusion indicators $I$—which of those outcomes we get to see. The recorded data $y^{\text{obs}}$ is what you get when you push $y$ through the sieve $I$.
+                </p>
+
+                <p>
+                    Draw that as a causal graph and the three concepts turn out to live in <strong>three different regions</strong> of it. Click through:
+                </p>
+
+                <div class="dag-figure" id="fig-regions"></div>
+
+                <div class="callout-box p-5 my-6">
+                    <p class="m-0">
+                        <strong>The thesis of this whole article.</strong> Randomization is a statement about the <em>arrows into $I$</em>. Exchangeability is a statement about the <em>arrows into $y$</em> (as the analyst knows them). Ignorability is a statement about whether <em>any open path</em> connects the unseen part of $y$ to $I$, given what the model conditions on. A claim of the form "property of region A implies (or requires) a property of region B" is false whenever we can edit one region without touching the other—and the graph shows us exactly how.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Section 2: Toolkit -->
+            <section id="toolkit">
+                <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 ui-text mb-6">
+                    2. The Toolkit: How to Draw and Read the Graph
+                </h2>
+
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-8 mb-3">2.1 Drawing conventions</h3>
+
+                <p>
+                    We borrow from three traditions. From <strong>Pearl</strong>: a node is a variable and an arrow $A \to B$ means "$A$ is a direct cause of $B$." From <strong>Bayesian plate notation</strong>: parameters such as $\theta$ are drawn as nodes, and shading tells you what is observed. From <strong>Mohan &amp; Pearl's missingness graphs</strong>: a partially observed variable is split into its full (latent) value $y_i$, an always-observed indicator $I_i$, and a deterministic proxy $y_i^{\text{obs}}$.
+                </p>
+
+                <div class="my-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <table class="w-full text-left ui-text text-sm plain">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <tr><th class="px-5 py-3">Symbol</th><th class="px-5 py-3">Meaning</th><th class="px-5 py-3">In our problem</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr><td class="px-5 py-3"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/></svg></td><td class="px-5 py-3">Shaded circle: observed</td><td class="px-5 py-3">$I_i$, covariates $x_i$</td></tr>
+                            <tr><td class="px-5 py-3"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="#fff" stroke="#334155" stroke-width="1.4"/></svg></td><td class="px-5 py-3">Hollow circle: unobserved</td><td class="px-5 py-3">$\theta$, the full outcome $y_i$</td></tr>
+                            <tr><td class="px-5 py-3"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="#fff" stroke="#334155" stroke-width="1.4" stroke-dasharray="3 3"/></svg></td><td class="px-5 py-3">Dashed hollow circle: hidden cause nobody has measured</td><td class="px-5 py-3">$U$ (an "engaged principal", the time of day…)</td></tr>
+                            <tr><td class="px-5 py-3"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/><circle cx="17" cy="17" r="10" fill="none" stroke="#334155" stroke-width="1"/></svg></td><td class="px-5 py-3">Double circle: deterministic function of its parents</td><td class="px-5 py-3">$y_i^{\text{obs}} = y_i$ if $I_i = 1$, else "?"</td></tr>
+                            <tr><td class="px-5 py-3"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="6" fill="#0f172a"/></svg></td><td class="px-5 py-3">Solid dot: known constant</td><td class="px-5 py-3">a coin's bias $\phi_0$ set by the experimenter</td></tr>
+                            <tr><td class="px-5 py-3"><svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="11" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/><circle cx="17" cy="17" r="15" fill="none" stroke="#0f172a" stroke-width="2.2"/></svg></td><td class="px-5 py-3">Thick outer ring: <strong>conditioned on</strong> (included in the model)</td><td class="px-5 py-3">$x_i$ when the analysis uses it</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p>
+                    And two highlighter colours, used in every figure below:
+                </p>
+                <ul class="space-y-2 mb-6 ml-6 list-disc text-slate-700 ui-text text-base">
+                    <li><span class="legend-swatch" style="background:#fcd34d"></span><strong>Amber highlighter</strong>: an <em>open path</em> between $I$ and $y$—a channel through which "which units we saw" leaks information about "what the outcomes were."</li>
+                    <li><span class="legend-swatch" style="background:#93c5fd"></span><strong>Blue highlighter</strong>: an arrow into $y$ from a variable the analyst <em>knows</em>, which makes units distinguishable (breaks exchangeability).</li>
+                    <li><span style="display:inline-flex;width:18px;height:18px;border-radius:50%;border:1.5px solid #b91c1c;color:#b91c1c;font-size:12px;align-items:center;justify-content:center;font-weight:700;margin-right:6px;vertical-align:middle">×</span>A red badge on a node: a path that <em>would</em> exist is <strong>blocked</strong> there.</li>
+                </ul>
+
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-8 mb-3">2.2 The three rules for reading a path</h3>
+
+                <p>
+                    A <em>path</em> is any chain of arrows between two nodes, ignoring direction. Whether information can flow along it is decided node by node. There are only three kinds of middle node, and you can master all three in a minute:
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="dag-figure !my-0" id="fig-chain"></div>
+                    <div class="dag-figure !my-0" id="fig-fork"></div>
+                    <div class="dag-figure !my-0" id="fig-collider"></div>
+                </div>
+
+                <div class="callout-box p-5 my-6">
+                    <ul class="m-0 space-y-2 ui-text text-base text-slate-700 list-none">
+                        <li><strong>Chain</strong> $A \to M \to B$: open. Conditioning on $M$ <em>blocks</em> it (once you know $M$, $A$ adds nothing about $B$).</li>
+                        <li><strong>Fork</strong> $A \leftarrow M \to B$: open (a common cause makes $A$ and $B$ move together). Conditioning on $M$ <em>blocks</em> it.</li>
+                        <li><strong>Collider</strong> $A \to M \leftarrow B$: <em>blocked</em> by default. Conditioning on $M$ (or a descendant) <em>opens</em> it.</li>
+                    </ul>
+                </div>
+
+                <p>
+                    That is all of d-separation. Every argument below is just these three rules applied to the data-collection graph.
+                </p>
+            </section>
+
+            <!-- Section 3: Definitions -->
+            <section id="definitions">
+                <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 ui-text mb-6">
+                    3. The Three Concepts, Read Off the Graph
+                </h2>
+
+                <p>
+                    Chapter 8 writes the joint model of complete data and inclusion indicators as
+                </p>
+                <div class="math-plate">
+                    $$p(y, I \mid x, \theta, \phi) \;=\; \underbrace{p(y \mid x, \theta)}_{\text{nature: arrows into } y}\;\; \underbrace{p(I \mid x, y, \phi)}_{\text{collector: arrows into } I}.$$
+                </div>
+                <p>
+                    The two factors are exactly the two halves of the graph. Keep that correspondence in mind—it is the whole trick.
+                </p>
+
+                <!-- 3.1 Randomization -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-8 mb-3">3.1 Randomization: a statement about arrows into $I$</h3>
+
+                <p>
+                    Take the penicillin experiment (Table 8.6): five blocks (batches of raw material), four treatments, and within each block the four treatments assigned to runs by a random ordering, each ordering having probability $1/24$.
+                </p>
+                <p>
+                    What does the random device decide? Not the yields—each run's potential yields under A, B, C, D are fixed by chemistry before anyone touches a die. The device decides <strong>which of those potential yields we get to see</strong>. Randomization is a property of the <em>mechanism that produces $I$</em>:
+                </p>
+                <div class="math-plate">
+                    $$\textbf{Randomized:}\qquad p(I \mid x, y, \phi) \;=\; p(I \mid x, \phi_0), \qquad \phi_0 \text{ known (chosen by the experimenter).}$$
+                </div>
+                <p>
+                    On the graph: $\phi$ becomes a <strong>solid dot</strong> (a known constant), and the only arrows into $I$ come from the coin and, if you randomized within blocks, from $x$. The deepest fact about a coin is that <strong>it has no parents</strong>. Nothing in the world—measured or not—points into it. Hold on to that; it is the kernel of truth in four of the six claims.
+                </p>
+
+                <!-- 3.2 Exchangeability -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-8 mb-3">3.2 Exchangeability: a statement about arrows into $y$, as the analyst knows them</h3>
+
+                <p>
+                    A model $p(y_1, \dots, y_n)$ is exchangeable if it is unchanged by any permutation of the indices. "Index" means <em>label</em>, not reading order—Bayesian updating never depends on the order you read the data. The question is whether you could swap which unit produced which value.
+                </p>
+                <p>
+                    On a graph this becomes a <strong>mirror test</strong>: draw two units side by side, swap their labels (reflect the picture left↔right), and ask whether the analyst's graph still says the same thing.
+                </p>
+
+                <div class="dag-figure" id="fig-mirror"></div>
+
+                <p>
+                    Make the first state concrete. Suppose the analyst's model is $y_1 \sim N(90, 2^2)$ for the good batch and $y_2 \sim N(80, 2^2)$ for the poor batch, independently. Observed $(y_1, y_2) = (89, 81)$. Compare with the swapped labelling $(81, 89)$:
+                </p>
+                <div class="math-plate">
+                    $$\frac{p(89, 81)}{p(81, 89)} \;=\; \exp\!\left(\frac{(81-90)^2 + (89-80)^2 - (89-90)^2 - (81-80)^2}{2\cdot 2^2}\right) \;=\; e^{160/8} \;=\; e^{20} \;\approx\; 5\times 10^{8}.$$
+                </div>
+                <p>
+                    Independent, yet emphatically <em>not</em> exchangeable. And the "labels lost" state shows the reverse: the analyst's model for each run is the same mixture $\tfrac12 N(90, 2^2) + \tfrac12 N(80, 2^2)$, so the model is exchangeable—even though the analyst knows one run is good and one is poor, which makes them <em>dependent</em>. Independence and exchangeability are separate properties.
+                </p>
+
+                <div class="callout-box p-5 my-6">
+                    <p class="m-0">
+                        <strong>Exchangeability measures the analyst's ignorance, not nature's symmetry.</strong> If nothing the analyst knows distinguishes the units, the model is exchangeable. If the analyst knows a covariate $x$ with an arrow $x \to y$, units are exchangeable only <em>given</em> $x$. In the plate notation, the plate itself <em>is</em> an exchangeability statement: "every unit has the same graph." The shaded $x_i$ is the only thing that can tell units apart.
+                    </p>
+                </div>
+
+                <!-- 3.3 Ignorability -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-8 mb-3">3.3 Ignorability: is there a channel from unseen $y$ to $I$?</h3>
+
+                <p>
+                    "Ignorable" tells you what you are allowed to throw away: the <strong>model of the selection mechanism</strong>—not the missing values. We never see $y_{\text{mis}}$, so the posterior averages over it:
+                </p>
+                <div class="math-plate">
+                    $$p(\theta, \phi \mid x, y_{\text{obs}}, I) \;\propto\; p(\theta, \phi)\int p(y \mid x, \theta)\; p(I \mid x, y, \phi)\; dy_{\text{mis}}.$$
+                </div>
+                <p>
+                    The selection factor is trapped inside the integral, entangled with $\theta$. Two conditions set it free:
+                </p>
+                <ol class="space-y-3 mb-6 ml-6 list-decimal text-slate-700">
+                    <li><strong>Missing at random (MAR):</strong> $p(I \mid x, y, \phi) = p(I \mid x, y_{\text{obs}}, \phi)$. The mechanism may look at what we <em>can</em> see, never at what we can't. Then the factor is constant in $y_{\text{mis}}$ and slides out of the integral.</li>
+                    <li><strong>Distinct parameters:</strong> $p(\theta, \phi) = p(\theta)\,p(\phi)$. Then integrating out $\phi$ leaves a factor with no $\theta$ in it.</li>
+                </ol>
+                <div class="math-plate">
+                    $$\text{MAR} + \text{distinct} \quad\Longrightarrow\quad p(\theta \mid x, y_{\text{obs}}, I) \;=\; p(\theta \mid x, y_{\text{obs}}).$$
+                </div>
+                <p>
+                    On the graph, MAR says: <strong>no open path between the hollow $y_i$ and $I_i$, given the nodes the model conditions on</strong>—no direct arrow $y \to I$, no unblocked fork $y \leftarrow U \to I$, no unconditioned fork $y \leftarrow x \to I$. Distinctness says $\theta$ and $\phi$ are separate roots with nothing joining them. Note what ignorability needs: something about the <em>mechanism</em> (MAR) <em>and</em> something about the <em>analyst's model and prior</em> (what is conditioned on; distinctness). It lives in both regions at once.
+                </p>
+
+                <div class="my-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <table class="w-full text-left ui-text text-sm plain">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <tr><th class="px-5 py-3">Mechanism</th><th class="px-5 py-3">Example</th><th class="px-5 py-3">On the graph</th><th class="px-5 py-3">Label</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr><td class="px-5 py-3">Depends on nothing</td><td class="px-5 py-3">A coin picks who is surveyed</td><td class="px-5 py-3">$I$'s only parent is the coin</td><td class="px-5 py-3">MCAR (a special case of MAR)</td></tr>
+                            <tr><td class="px-5 py-3">Depends on observed values</td><td class="px-5 py-3">Re-interview people whose <em>first-round</em> income was low</td><td class="px-5 py-3">$I \leftarrow y^{(1)} \to y^{(2)}$, blocked because $y^{(1)}$ is observed and conditioned on</td><td class="px-5 py-3">MAR ✔</td></tr>
+                            <tr><td class="px-5 py-3">Depends on the missing value</td><td class="px-5 py-3">Rich people refuse to report income</td><td class="px-5 py-3">direct arrow $y \to I$</td><td class="px-5 py-3">Not MAR ✘</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 3.4 Collider caveat -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-8 mb-3">3.4 A trap: the collider at $y^{\text{obs}}$</h3>
+
+                <p>
+                    A careful reader will spot that $y_i \to y_i^{\text{obs}} \leftarrow I_i$ is a <strong>collider</strong>, and we always condition on $y^{\text{obs}}$—it is our data. By rule three, that opens a path between $I$ and $y$ in <em>every</em> design, even a perfectly randomized one. Does randomization never give ignorability?
+                </p>
+                <p>
+                    It does; the graph rule is being too cautious. $y^{\text{obs}}$ is <em>deterministic</em>, so split into the two cases:
+                </p>
+                <ul class="space-y-2 mb-6 ml-6 list-disc text-slate-700">
+                    <li>$I_i = 1$: then $y_i^{\text{obs}} = y_i$. You already know $y_i$ exactly; $I_i$ has nothing to add.</li>
+                    <li>$I_i = 0$: then $y_i^{\text{obs}} = \text{"?"}$, which says nothing about $y_i$. Whether the bare fact "it is missing" says something about $y_i$ depends <em>only</em> on whether some other path connects $y$ and $I$.</li>
+                </ul>
+                <p>
+                    So the collider creates pure <em>bookkeeping</em> dependence—it records which values you can see—never information about $\theta$. d-separation is <em>sufficient</em> for independence but not necessary, and deterministic nodes are the classic place where it over-warns. That is why Mohan &amp; Pearl state MAR directly as $I_i \perp\!\!\!\perp y_{i,\text{mis}} \mid x_i, y_{\text{obs}}$ and treat the proxy as bookkeeping. <strong>In every figure below, the path checker ignores the route through $y^{\text{obs}}$</strong> for exactly this reason.
+                </p>
+            </section>
+
+            <!-- Section 4: Six claims -->
+            <section id="six-claims">
+                <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 ui-text mb-6">
+                    4. Six Claims, Six Graph Surgeries
+                </h2>
+
+                <p>
+                    Each claim below gets one figure with a few states. Each state is a small edit to the graph—add an arrow, remove the coin, drop a node from the model—and the highlighter shows what opens and what closes. The verdict chips under each figure are computed from the graph itself.
+                </p>
+
+                <!-- (a) -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-10 mb-3">(a) "Randomization implies exchangeability"</h3>
+                <p>
+                    Randomization edits the arrows into $I$. Exchangeability depends on the arrows into $y$. The coin cannot reach the arrow $x \to y$, so if the analyst knows which block each run came from, the observed yields are not exchangeable however carefully the coin was tossed.
+                </p>
+
+                <div class="dag-figure" id="fig-a"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>False because:</strong> the coin cuts arrows into $I$; exchangeability is broken by known covariates with arrows into $y$, which the coin never touches.</p></div>
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>Kernel of truth:</strong> randomization does not <em>create</em> exchangeability, it <em>preserves</em> it. If units were exchangeable (given $x$) before assignment, the coin keeps the observed subset exchangeable by blocking every back door $y \leftarrow U \to I$. An operator who chooses "promising" runs opens one.</p></div>
+                </div>
+
+                <!-- (b) -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-10 mb-3">(b) "Randomization is required for exchangeability"</h3>
+                <p>
+                    Nobody flipped a coin to pick the eight schools or the 71 rat-tumour experiments, yet Chapter 5 modelled them exchangeably. To refute (b) we need one non-random rule with <em>no path</em> between $y$ and $I$. "Not random" and "depends on $y$" are different things.
+                </p>
+
+                <div class="dag-figure" id="fig-b"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>False because:</strong> a non-random rule with no path to $y$ (study the first 8 schools that answer our letter) still allows an exchangeable model of the observed outcomes.</p></div>
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>Kernel of truth:</strong> without a coin, "there is no back door" is an <em>assumption</em> you must defend against every $U$ you can imagine—and the ones you can't. The coin has no parents, so it makes the assumption true <em>by construction</em>. Notice in the third state that $U \to y$ still exists; it simply has nowhere to go.</p></div>
+                </div>
+
+                <!-- (c) -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-10 mb-3">(c) "Randomization implies ignorability"</h3>
+                <p>
+                    Check the definitions: a randomized design has no $y$ in $p(I \mid \cdot)$, so MAR holds; and $\phi = \phi_0$ is known, so its prior is a spike $\delta(\phi - \phi_0)$, which cannot be correlated with anything—distinctness holds. So (c) looks true. The catch is that ignorability is always <em>relative to a model</em>. Consider a hospital trial whose coin is weighted by severity: severe patients get the drug with probability 0.8, mild ones with 0.2. Severity also drives outcomes.
+                </p>
+
+                <div class="dag-figure" id="fig-c"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>False because:</strong> if the randomization used $x$ and the model omits $x$, the fork $I \leftarrow x \to y$ is open: "got the drug" means "probably severe" means "probably a worse outcome." (Post-randomization dropout that depends on outcome breaks it too—that part of $I$ was never randomized.)</p></div>
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>Kernel of truth:</strong> a randomized design <em>is</em> ignorable as long as the model conditions on every variable the randomization used. Put $x$ in the model and the badge appears: the fork is blocked at $x$.</p></div>
+                </div>
+
+                <!-- (d) -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-10 mb-3">(d) "Randomization is required for ignorability"</h3>
+                <p>
+                    The mirror of (b). We need a design that is not randomized but still has no open path from unseen $y$ to $I$. A data-gatherer who records samples only when not hungry; or a survey that re-interviews people whose <em>observed</em> first-round income was low.
+                </p>
+
+                <div class="dag-figure" id="fig-d"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>False because:</strong> ignorability only needs MAR and distinctness, and neither needs a coin. The re-interview design is even deterministic and data-dependent—but it depends only on <em>observed</em> data, so the fork is blocked.</p></div>
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>Kernel of truth:</strong> the hungry gatherer's $\phi$ is unknown, so distinctness must be <em>argued</em>, and "hunger is unrelated to yield" must survive every hidden $U$ (late in the day, samples sit longer on the bench). A coin delivers both for free.</p></div>
+                </div>
+
+                <!-- (e) -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-10 mb-3">(e) "Ignorability implies exchangeability"</h3>
+                <p>
+                    The same shape as (a), with ignorability in place of randomization. Ignorability is about the paths reaching $I$; exchangeability is about the arrows into $y$. A fully ignorable design with known blocks still has distinguishable units.
+                </p>
+
+                <div class="dag-figure" id="fig-e"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>False because:</strong> swapping labels across blocks turns $p(y_1 \mid x_1)\,p(y_2 \mid x_2)$ into $p(y_2 \mid x_1)\,p(y_1 \mid x_2)$—a different number—however ignorable the design.</p></div>
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>Kernel of truth:</strong> if the complete-data model is exchangeable (given $x$), ignorability guarantees the <em>observed</em> units inherit that symmetry: selection does not tilt anything.</p></div>
+                </div>
+
+                <!-- (f) -->
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-10 mb-3">(f) "Ignorability is required for exchangeability"</h3>
+                <p>
+                    Section 8.7's scale reports only weights below 200. Now the arrow $y \to I$ exists: the design is non-ignorable. Yet nothing distinguishes recorded weight #3 from recorded weight #7—the observed values are exchangeable.
+                </p>
+
+                <div class="dag-figure" id="fig-f"></div>
+
+                <p>
+                    Why does the arrow matter? Compare the paths from $I_i$ back to $\theta$. With the cap, there is a <strong>chain</strong> $I_i \leftarrow y_i \leftarrow \theta$. When $I_i = 1$ the chain is blocked at $y_i$ (you know $y_i$). When $I_i = 0$, $y_i$ is unknown and the chain is open: "?" now <em>means</em> "over 200." In the likelihood, that unit contributes
+                </p>
+                <div class="math-plate">
+                    $$\int_{200}^{\infty} N(y_i \mid \theta, \sigma^2)\, dy_i \;=\; \Pr(y_i > 200 \mid \theta) \;=\; 1 - \Phi\!\left(\frac{200 - \theta}{\sigma}\right),$$
+                </div>
+                <p>
+                    a factor that depends on $\theta$—the amber arrow written as an equation. Integrating over $y_{\text{mis}}$ does not <em>block</em> the channel; it <em>listens</em> to it properly. In a randomized design the same "?" contributes $\Pr(I_i = 0 \mid \phi_0)$, a constant: that is ignorability, read straight off the graph.
+                </p>
+                <p>
+                    Two exchangeable models compete for the recorded weights: (A) $y^{\text{obs}}_i \sim N(\theta, \sigma^2)$, and (B) the same normal truncated to $y < 200$. Treat the design as ignorable and you use (A); all the heavy objects are missing, so $\hat\theta$ is biased <em>downward</em>. (B) is correct.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>False because:</strong> a non-ignorable design (capped scale) can produce observed values that nothing distinguishes—an exchangeable model is appropriate.</p></div>
+                    <div class="callout-box p-4"><p class="m-0 ui-text text-sm"><strong>Kernel of truth:</strong> only under ignorability does the <em>population's</em> exchangeable model apply directly to $y^{\text{obs}}$. Without it, $y^{\text{obs}}$ is still exchangeable, but under a <em>different</em> model that must include the selection.</p></div>
+                </div>
+            </section>
+
+            <!-- Section 5: Lab -->
+            <section id="graph-lab">
+                <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 ui-text mb-6">
+                    5. The Graph Lab: Build Your Own Counterexamples
+                </h2>
+
+                <p>
+                    Here is the point of thinking in graphs: you do not need to remember the hospital, the hungry gatherer or the capped scale. You need to remember <em>which region each concept lives in</em>, and then edit the graph until one region satisfies a property while another violates it. Toggle arrows, swap the coin for a rule, decide what the model conditions on—and watch the verdicts.
+                </p>
+
+                <div class="dag-figure" id="fig-lab"></div>
+
+                <h3 class="text-xl font-bold text-slate-800 ui-text mt-8 mb-3">A recipe card for each claim</h3>
+
+                <div class="my-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <table class="w-full text-left ui-text text-sm plain">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <tr><th class="px-5 py-3">To refute</th><th class="px-5 py-3">Keep this region satisfied</th><th class="px-5 py-3">…and make this edit</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(a) Rand ⇒ Exch</td><td class="px-5 py-3">coin is the only non-$x$ parent of $I$</td><td class="px-5 py-3">add a known $x$ with $x \to y$</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(b) Exch needs Rand</td><td class="px-5 py-3">no known covariate into $y$</td><td class="px-5 py-3">replace coin by any rule with no path to $y$</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(c) Rand ⇒ Ign</td><td class="px-5 py-3">coin (possibly weighted by $x$)</td><td class="px-5 py-3">add $x \to I$, $x \to y$, and drop $x$ from the model</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(d) Ign needs Rand</td><td class="px-5 py-3">no open path $y \leadsto I$</td><td class="px-5 py-3">replace coin by a rule depending only on observed things</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(e) Ign ⇒ Exch</td><td class="px-5 py-3">all paths $y \leadsto I$ blocked</td><td class="px-5 py-3">add a known $x \to y$ (and condition on it)</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(f) Exch needs Ign</td><td class="px-5 py-3">no known covariate into $y$</td><td class="px-5 py-3">add $y \to I$ (or $U \to y$ and $U \to I$)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p>
+                    Every row is the same move: <strong>satisfy one region, violate another</strong>. Invent your own story to go with the edit—that is the whole skill.
+                </p>
+            </section>
+
+            <!-- Section 6: Summary -->
+            <section id="summary">
+                <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 ui-text mb-6">
+                    6. Everything on One Page
+                </h2>
+
+                <div class="my-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <table class="w-full text-left ui-text text-sm plain">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <tr><th class="px-5 py-3">Concept</th><th class="px-5 py-3">Property of</th><th class="px-5 py-3">Condition</th><th class="px-5 py-3">Graph reading</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">Randomization</td><td class="px-5 py-3">the mechanism</td><td class="px-5 py-3">$p(I \mid x, y, \phi) = p(I \mid x, \phi_0)$, $\phi_0$ known</td><td class="px-5 py-3">$I$'s parents ⊆ {coin, $x$}; the coin has no parents</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">Exchangeability</td><td class="px-5 py-3">the analyst's model</td><td class="px-5 py-3">$p(y_1,\dots,y_n \mid x)$ invariant to permuting units with equal $x$</td><td class="px-5 py-3">passes the mirror test: no known variable makes units' parents differ</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">Ignorability</td><td class="px-5 py-3">mechanism <em>and</em> model</td><td class="px-5 py-3">MAR + distinct $\Rightarrow p(\theta \mid x, y_{\text{obs}}, I) = p(\theta \mid x, y_{\text{obs}})$</td><td class="px-5 py-3">no open path between unseen $y$ and $I$ given the model; $\theta$, $\phi$ separate roots</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="my-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <table class="w-full text-left ui-text text-sm plain">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <tr><th class="px-5 py-3">Claim</th><th class="px-5 py-3">False because</th><th class="px-5 py-3">Kernel of truth</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(a) Rand ⇒ Exch</td><td class="px-5 py-3">coin cuts arrows into $I$; known $x \to y$ still breaks symmetry</td><td class="px-5 py-3">randomization <em>preserves</em> exchangeability given $x$</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(b) Exch needs Rand</td><td class="px-5 py-3">non-random rule with no path to $y$ (eight schools)</td><td class="px-5 py-3">without a coin, "no back door" is an assumption</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(c) Rand ⇒ Ign</td><td class="px-5 py-3">model omits a design variable: $I \leftarrow x \to y$ open</td><td class="px-5 py-3">ignorable <em>given the design variables</em></td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(d) Ign needs Rand</td><td class="px-5 py-3">hungry gatherer; re-interview on observed income</td><td class="px-5 py-3">coin gives MAR and known $\phi$ for free</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(e) Ign ⇒ Exch</td><td class="px-5 py-3">ignorability is about paths to $I$; exchangeability about arrows into $y$</td><td class="px-5 py-3">selection doesn't destroy existing exchangeability</td></tr>
+                            <tr><td class="px-5 py-3 font-semibold text-slate-900">(f) Exch needs Ign</td><td class="px-5 py-3">capped scale: exchangeable but non-ignorable</td><td class="px-5 py-3">only under ignorability does the population model apply to $y^{\text{obs}}$</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="callout-box p-5 my-6">
+                    <p class="m-0">
+                        <strong>One sentence to keep.</strong> The three concepts live in different parts of one graph—randomization in the arrows into $I$, exchangeability in the arrows into $y$, ignorability in the paths between them—so no property of one region can by itself guarantee or forbid a property of another; what the coin really buys, because it has no parents, is a <em>guarantee</em> of what every other design can only <em>assume</em>.
+                    </p>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="mt-16 pt-8 border-t border-slate-200 text-center text-xs text-slate-400 ui-text">
+            <p class="m-0">Bayesian Data Analysis (BDA3) Study Notes • Saurabh Kumar Pandey</p>
+        </footer>
+    </div>
+
+    <script>
+    (function () {
+        const R = 24;
+        const HL_OPEN = '#fcd34d';
+        const HL_SYM = '#93c5fd';
+        const key = e => e.f + '>' + e.t;
+
+        function nodeR(n) { return n.type === 'const' ? 7 : R; }
+
+        /* ---------- d-separation path checker ---------- */
+        function pathsBetween(cfg, a, b) {
+            const edges = cfg.edges.filter(e => !e.ghost);
+            const excl = new Set(cfg.exclude || []);
+            const adj = {};
+            edges.forEach(e => {
+                (adj[e.f] = adj[e.f] || []).push({ nb: e.t, e: e, out: true });
+                (adj[e.t] = adj[e.t] || []).push({ nb: e.f, e: e, out: false });
+            });
+            const raw = [];
+            (function dfs(cur, visited, steps) {
+                if (cur === b) { raw.push(steps.slice()); return; }
+                (adj[cur] || []).forEach(s => {
+                    if (visited.has(s.nb) || excl.has(s.nb)) return;
+                    visited.add(s.nb); steps.push(s);
+                    dfs(s.nb, visited, steps);
+                    steps.pop(); visited.delete(s.nb);
+                });
+            })(a, new Set([a]), []);
+            const Z = new Set(cfg.Z || []);
+            const desc = id => {
+                const out = new Set(), st = [id];
+                while (st.length) { const c = st.pop(); edges.forEach(e => { if (e.f === c && !out.has(e.t)) { out.add(e.t); st.push(e.t); } }); }
+                return out;
+            };
+            const plain = id => cfg.nodes[id].plain || cfg.nodes[id].label;
+            return raw.map(steps => {
+                const seq = [a].concat(steps.map(s => s.nb));
+                let open = true, blocker = null, why = '';
+                for (let i = 1; i < seq.length - 1; i++) {
+                    const m = seq[i];
+                    const collider = steps[i - 1].out && !steps[i].out;
+                    if (collider) {
+                        const d = desc(m);
+                        if (!(Z.has(m) || [...d].some(z => Z.has(z)))) { open = false; blocker = m; why = 'collider, not conditioned on'; break; }
+                    } else if (Z.has(m)) { open = false; blocker = m; why = 'conditioned on'; break; }
+                }
+                let text = plain(a);
+                steps.forEach(s => { text += (s.out ? ' → ' : ' ← ') + plain(s.nb); });
+                return { steps, open, blocker, why, text };
+            });
+        }
+
+        /* ---------- geometry ---------- */
+        function edgeGeom(cfg, e) {
+            const A = cfg.nodes[e.f], B = cfg.nodes[e.t];
+            const ra = nodeR(A) + 2, rb = nodeR(B) + 5;
+            if (e.curve) {
+                const [c1x, c1y, c2x, c2y] = e.curve;
+                const d1 = Math.hypot(c1x - A.x, c1y - A.y), d2 = Math.hypot(c2x - B.x, c2y - B.y);
+                const sx = A.x + (c1x - A.x) / d1 * ra, sy = A.y + (c1y - A.y) / d1 * ra;
+                const ex = B.x + (c2x - B.x) / d2 * rb, ey = B.y + (c2y - B.y) / d2 * rb;
+                return { d: `M${sx},${sy} C${c1x},${c1y} ${c2x},${c2y} ${ex},${ey}`, mx: (sx + 3 * c1x + 3 * c2x + ex) / 8, my: (sy + 3 * c1y + 3 * c2y + ey) / 8 };
+            }
+            const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy);
+            const sx = A.x + dx / L * ra, sy = A.y + dy / L * ra, ex = B.x - dx / L * rb, ey = B.y - dy / L * rb;
+            return { d: `M${sx},${sy} L${ex},${ey}`, mx: (sx + ex) / 2, my: (sy + ey) / 2 };
+        }
+
+        /* ---------- renderer ---------- */
+        function renderSVG(cfg, paths) {
+            const uid = 'm' + Math.random().toString(36).slice(2, 9);
+            const W = cfg.w || 680, H = cfg.h || 430;
+            const openEdges = new Set();
+            paths.filter(p => p.open).forEach(p => p.steps.forEach(s => openEdges.add(key(s.e))));
+            const symEdges = new Set(cfg.sym || []);
+            const blockers = new Set(paths.filter(p => !p.open).map(p => p.blocker));
+            const Z = new Set(cfg.Z || []);
+            let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${cfg.aria || 'causal graph'}">`;
+            s += `<defs><marker id="${uid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#334155"/></marker></defs>`;
+            if (cfg.plate) {
+                const p = cfg.plate;
+                s += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="10" fill="none" stroke="#cbd5e1" stroke-width="1"/>`;
+                s += `<text x="${p.x + p.w - 10}" y="${p.y + p.h - 10}" text-anchor="end" font-family="Inter" font-size="12" fill="#94a3b8">${p.label}</text>`;
+            }
+            cfg.edges.forEach(e => {
+                if (e.ghost) return;
+                const g = edgeGeom(cfg, e);
+                if (symEdges.has(key(e))) s += `<path d="${g.d}" stroke="${cfg.symColor || HL_SYM}" stroke-opacity="0.75" stroke-width="15" fill="none" stroke-linecap="round"/>`;
+                if (openEdges.has(key(e))) s += `<path d="${g.d}" stroke="${HL_OPEN}" stroke-opacity="0.8" stroke-width="15" fill="none" stroke-linecap="round"/>`;
+            });
+            cfg.edges.forEach(e => {
+                const g = edgeGeom(cfg, e);
+                if (e.ghost) {
+                    s += `<path d="${g.d}" stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="3 5" fill="none"/>`;
+                    if (e.note) s += `<text x="${g.mx}" y="${g.my - 9}" text-anchor="middle" font-family="Inter" font-size="11.5" font-style="italic" fill="#94a3b8">${e.note}</text>`;
+                } else {
+                    s += `<path d="${g.d}" stroke="#334155" stroke-width="1.6" fill="none" marker-end="url(#${uid})"/>`;
+                }
+            });
+            Object.entries(cfg.nodes).forEach(([id, n]) => {
+                if (Z.has(id) && n.type !== 'const') s += `<circle cx="${n.x}" cy="${n.y}" r="${R + 5}" fill="none" stroke="#0f172a" stroke-width="2.4"/>`;
+                if (n.type === 'const') {
+                    s += `<circle cx="${n.x}" cy="${n.y}" r="7" fill="#0f172a"/>`;
+                } else {
+                    const fill = (n.type === 'obs' || n.type === 'det') ? '#e2e8f0' : '#ffffff';
+                    const dash = n.type === 'latd' ? 'stroke-dasharray="4 3"' : '';
+                    s += `<circle cx="${n.x}" cy="${n.y}" r="${R}" fill="${fill}" stroke="#334155" stroke-width="1.5" ${dash}/>`;
+                    if (n.type === 'det') s += `<circle cx="${n.x}" cy="${n.y}" r="${R - 5}" fill="none" stroke="#334155" stroke-width="1"/>`;
+                    s += `<text x="${n.x}" y="${n.y}" text-anchor="middle" dominant-baseline="central" font-family="Newsreader, Georgia, serif" font-style="italic" font-size="${n.fs || 19}" fill="#0f172a">${n.label}</text>`;
+                }
+                if (n.sub) {
+                    let tx = n.x, ty = n.y + R + 17, anchor = 'middle';
+                    const pos = n.subPos || 'below';
+                    if (pos === 'above') ty = n.y - R - 10;
+                    if (pos === 'right') { tx = n.x + nodeR(n) + 10; ty = n.y + 4; anchor = 'start'; }
+                    if (pos === 'left') { tx = n.x - nodeR(n) - 10; ty = n.y + 4; anchor = 'end'; }
+                    if (n.type === 'const' && pos === 'below') ty = n.y + 22;
+                    s += `<text x="${tx}" y="${ty}" text-anchor="${anchor}" font-family="Inter" font-size="12" fill="#64748b">${n.sub}</text>`;
+                }
+                if (blockers.has(id)) {
+                    const bx = n.x + nodeR(n) * 0.8 + 4, by = n.y - nodeR(n) * 0.8 - 4;
+                    s += `<circle cx="${bx}" cy="${by}" r="9" fill="#fff" stroke="#b91c1c" stroke-width="1.5"/><text x="${bx}" y="${by + 0.5}" text-anchor="middle" dominant-baseline="central" font-family="Inter" font-size="13" font-weight="700" fill="#b91c1c">×</text>`;
+                }
+            });
+            s += '</svg>';
+            return s;
+        }
+
+        function pathListHTML(paths, emptyMsg) {
+            if (!paths.length) return `<div class="dag-caption text-slate-500 italic">${emptyMsg}</div>`;
+            return paths.map(p => `<div class="path-row"><span class="chip ${p.open ? 'chip-open' : 'chip-blocked'}">${p.open ? 'open' : 'blocked'}</span><span>${p.text}</span>${p.open ? '' : `<span class="text-slate-500" style="font-family:Inter;font-size:.75rem">— at ${p.blockerLabel} (${p.why})</span>`}</div>`).join('');
+        }
+
+        function verdictHTML(list) {
+            if (!list || !list.length) return '';
+            return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">` + list.map(v => `<div class="verdict"><span>${v.k}</span><span class="chip ${v.c}">${v.v}</span></div>`).join('') + `</div>`;
+        }
+
+        /* ---------- figure with states ---------- */
+        function makeFigure(id, title, states, opts) {
+            opts = opts || {};
+            const root = document.getElementById(id);
+            if (!root) return;
+            root.innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-3 border-b border-slate-200 pb-3">
+                    <div class="dag-title ui-text">${title}</div>
+                    <div class="flex flex-wrap gap-1.5 btns"></div>
+                </div>
+                <div class="svgwrap"></div>
+                <div class="caption dag-caption mt-3"></div>
+                <div class="paths mt-3"></div>
+                <div class="verdicts"></div>`;
+            const btns = root.querySelector('.btns');
+            states.forEach((st, i) => {
+                const b = document.createElement('button');
+                b.className = 'dag-btn'; b.textContent = st.label;
+                b.addEventListener('click', () => show(i));
+                btns.appendChild(b);
+            });
+            if (states.length < 2) btns.style.display = 'none';
+            function show(i) {
+                [...btns.children].forEach((b, j) => b.classList.toggle('active', i === j));
+                const st = states[i];
+                const cfg = st.cfg;
+                let paths = [];
+                (cfg.pairs || []).forEach(([a, b]) => { paths = paths.concat(pathsBetween(cfg, a, b)); });
+                paths.forEach(p => { if (p.blocker) p.blockerLabel = cfg.nodes[p.blocker].plain || cfg.nodes[p.blocker].label; });
+                root.querySelector('.svgwrap').innerHTML = renderSVG(cfg, paths);
+                root.querySelector('.caption').innerHTML = st.caption || '';
+                root.querySelector('.paths').innerHTML = (cfg.pairs && cfg.pairs.length && !opts.hidePaths)
+                    ? `<div class="dag-title ui-text mb-1">Paths between ${cfg.pairs.map(p => (cfg.nodes[p[0]].plain || p[0]) + ' and ' + (cfg.nodes[p[1]].plain || p[1])).join(', ')}${cfg.exclude && cfg.exclude.length ? ' (bookkeeping route through y_obs ignored, see §3.4)' : ''}</div>` + pathListHTML(paths, st.empty || 'No path at all: the two nodes cannot inform each other.')
+                    : '';
+                const v = st.verdicts || (st.design ? designVerdicts(st.design, paths) : []);
+                root.querySelector('.verdicts').innerHTML = verdictHTML(v);
+            }
+            show(opts.start || 0);
+            return { show };
+        }
+
+        /* ---------- the data-collection design graph ---------- */
+        function design(o) {
+            const L = Object.assign({ x: 'x', xs: 'covariate', xp: 'x', U: 'U', Us: 'hidden cause', Up: 'U' }, o.labels || {});
+            const nodes = {
+                th: { x: 80, y: 190, label: 'θ', plain: 'θ', type: 'lat', sub: 'parameters', subPos: 'below' },
+                y: { x: 230, y: 190, label: 'y', plain: 'y', type: 'lat' },
+                I: { x: 440, y: 190, label: 'I', plain: 'I', type: 'obs' },
+                yo: { x: 560, y: 300, label: 'yᵒᵇˢ', plain: 'y_obs', type: 'det', sub: 'recorded data', subPos: 'right', fs: 14 }
+            };
+            const phi = o.phi || 'coin';
+            if (phi === 'coin') nodes.phi = { x: 560, y: 100, label: '', plain: 'coin', type: 'const', sub: 'coin φ₀ (known)', subPos: 'right' };
+            else if (phi === 'cap') nodes.phi = { x: 560, y: 100, label: '', plain: 'cap', type: 'const', sub: o.phiSub || 'cap = 200 (known)', subPos: 'right' };
+            else nodes.phi = { x: 560, y: 100, label: 'φ', plain: 'rule φ', type: 'lat', sub: o.phiSub || 'rule (unknown)', subPos: 'right' };
+            const edges = [
+                { f: 'th', t: 'y' },
+                { f: 'phi', t: 'I' },
+                { f: 'I', t: 'yo' },
+                { f: 'y', t: 'yo', curve: [250, 455, 470, 455] }
+            ];
+            if (o.xy || o.xI) {
+                nodes.x = { x: 335, y: 70, label: L.x, plain: L.xp, type: o.xKnown === false ? 'lat' : 'obs', sub: L.xs, subPos: 'left' };
+                if (o.xy) edges.push({ f: 'x', t: 'y' });
+                if (o.xI) edges.push({ f: 'x', t: 'I' });
+            }
+            if (o.Uy || o.UI) {
+                nodes.U = { x: 335, y: 310, label: L.U, plain: L.Up, type: 'latd', sub: L.Us, subPos: 'below' };
+                if (o.Uy) edges.push({ f: 'U', t: 'y' });
+                if (o.UI) edges.push({ f: 'U', t: 'I' });
+            }
+            if (o.yI) edges.push({ f: 'y', t: 'I' });
+            else if (o.ghostYI !== false) edges.push({ f: 'y', t: 'I', ghost: true, note: 'no arrow' });
+            const Z = (o.xInModel && nodes.x && nodes.x.type === 'obs') ? ['x'] : [];
+            const sym = (o.xy && o.xKnown !== false && nodes.x) ? ['x>y'] : [];
+            return { w: 690, h: 440, nodes, edges, Z, sym, pairs: [['I', 'y']], exclude: ['yo'], aria: 'data collection causal graph' };
+        }
+
+        function designVerdicts(o, paths) {
+            const phi = o.phi || 'coin';
+            const randomized = phi === 'coin' && !o.UI && !o.yI;
+            const ignorable = !paths.some(p => p.open);
+            const xBreaks = o.xy && o.xKnown !== false;
+            const out = [];
+            out.push({ k: 'Randomized (arrows into I)', v: randomized ? 'yes' : 'no', c: randomized ? 'chip-yes' : 'chip-no' });
+            out.push({ k: 'Ignorable (no open I–y path)', v: ignorable ? (phi === 'coin' ? 'yes' : 'yes, if φ distinct') : 'no', c: ignorable ? 'chip-yes' : 'chip-no' });
+            out.push({ k: 'Exchangeable (arrows into y)', v: xBreaks ? 'only given x' : 'yes', c: xBreaks ? 'chip-mid' : 'chip-yes' });
+            out.push({ k: 'Population model fits y_obs', v: ignorable ? 'yes' : 'no: model the selection', c: ignorable ? 'chip-yes' : 'chip-no' });
+            return out;
+        }
+
+        function dstate(label, o, caption) { return { label, cfg: design(o), design: o, caption }; }
+
+        /* ---------- Figure: regions ---------- */
+        (function () {
+            const base = { phi: 'coin', xy: true, xI: true, Uy: true, UI: false, xInModel: true, labels: { xs: 'block (known)', Us: 'unmeasured' } };
+            const mk = (label, hl, caption) => {
+                const cfg = design(base);
+                cfg.pairs = []; cfg.sym = hl; cfg.symColor = '#c4b5fd';
+                return { label, cfg, caption, verdicts: [] };
+            };
+            const states = [
+                mk('Whole graph', [], 'The data-collection graph for a randomized block experiment. Nature (θ, x, U) produces the full outcome y; the collector (coin, x) produces I; together they produce the recorded data. The dotted line marks an arrow that is <em>absent</em>: nothing about y feeds into I.'),
+                mk('Randomization region', ['phi>I', 'x>I'], '<strong>Randomization</strong> is a statement about the arrows <em>into I</em> (highlighted): only the known coin and, optionally, the design variable x. Nothing else may point into I.'),
+                mk('Exchangeability region', ['th>y', 'x>y', 'U>y'], '<strong>Exchangeability</strong> is a statement about the arrows <em>into y</em>, as the analyst knows them. A known x → y lets the analyst tell units apart; an unmeasured U → y does not.'),
+                mk('Ignorability channel', ['x>I', 'x>y'], '<strong>Ignorability</strong> asks whether <em>any path</em> carries information between the unseen y and I. Here the only candidate is the fork I ← x → y, and conditioning on x (thick ring) blocks it. Ignorability needs both regions plus the model\'s conditioning set.')
+            ];
+            makeFigure('fig-regions', 'Figure 1 · Three concepts, three regions of one graph', states, { hidePaths: true });
+        })();
+
+        /* ---------- Primer: chain / fork / collider ---------- */
+        function primer(id, title, edges, explainOff, explainOn) {
+            const mk = (cond) => ({
+                w: 420, h: 130,
+                nodes: {
+                    A: { x: 60, y: 62, label: 'A', plain: 'A', type: 'lat' },
+                    M: { x: 210, y: 62, label: 'M', plain: 'M', type: cond ? 'obs' : 'lat' },
+                    B: { x: 360, y: 62, label: 'B', plain: 'B', type: 'lat' }
+                },
+                edges, Z: cond ? ['M'] : [], pairs: [['A', 'B']]
+            });
+            makeFigure(id, title, [
+                { label: 'M unknown', cfg: mk(false), caption: explainOff },
+                { label: 'Condition on M', cfg: mk(true), caption: explainOn }
+            ]);
+        }
+        primer('fig-chain', 'Chain', [{ f: 'A', t: 'M' }, { f: 'M', t: 'B' }],
+            'Information flows from A through M to B.', 'Knowing M screens A off from B: blocked.');
+        primer('fig-fork', 'Fork', [{ f: 'M', t: 'A' }, { f: 'M', t: 'B' }],
+            'A common cause M makes A and B move together.', 'Once M is known, A and B are unrelated: blocked.');
+        primer('fig-collider', 'Collider', [{ f: 'A', t: 'M' }, { f: 'B', t: 'M' }],
+            'Two independent causes of M: blocked by default.', 'Knowing the common effect links its causes: open.');
+
+        /* ---------- Mirror test ---------- */
+        (function () {
+            const mk = (k1, k2, s1, s2, sym) => ({
+                w: 680, h: 290,
+                nodes: {
+                    x1: { x: 110, y: 70, label: 'x₁', plain: 'x1', type: k1, sub: s1, subPos: 'above' },
+                    th: { x: 340, y: 70, label: 'θ', plain: 'θ', type: 'lat', sub: 'shared parameters', subPos: 'above' },
+                    x2: { x: 570, y: 70, label: 'x₂', plain: 'x2', type: k2, sub: s2, subPos: 'above' },
+                    y1: { x: 220, y: 210, label: 'y₁', plain: 'y1', type: 'lat', sub: 'run 1 yield' },
+                    y2: { x: 460, y: 210, label: 'y₂', plain: 'y2', type: 'lat', sub: 'run 2 yield' }
+                },
+                edges: [{ f: 'x1', t: 'y1' }, { f: 'th', t: 'y1' }, { f: 'th', t: 'y2' }, { f: 'x2', t: 'y2' }],
+                sym: sym ? ['x1>y1', 'x2>y2'] : []
+            });
+            makeFigure('fig-mirror', 'Figure 2 · The mirror test for exchangeability', [
+                { label: 'Analyst knows batches', cfg: mk('obs', 'obs', 'good batch', 'poor batch', true),
+                  caption: 'Mirror the picture: y₁ would now sit under the <em>poor</em> batch and y₂ under the good one. The parents differ in something the analyst knows (blue), so the swapped graph says something different. <strong>Not exchangeable</strong>, only exchangeable <em>given</em> the batch.',
+                  verdicts: [{ k: 'Swap 1 ↔ 2 leaves the model unchanged?', v: 'no', c: 'chip-no' }] },
+                { label: 'Batch labels lost', cfg: mk('lat', 'lat', 'unknown batch', 'unknown batch', false),
+                  caption: 'Same physical runs, but the lab lost the labels. In the analyst\'s graph both runs have parents {θ, unknown batch}. Mirroring changes nothing the analyst can see. <strong>Exchangeable</strong>, because exchangeability lives in the analyst\'s knowledge.',
+                  verdicts: [{ k: 'Swap 1 ↔ 2 leaves the model unchanged?', v: 'yes', c: 'chip-yes' }] },
+                { label: 'Same block', cfg: mk('obs', 'obs', 'block 1', 'block 1', false),
+                  caption: 'Both runs come from block 1 and the analyst knows it. Their parents are identical, so the mirror image is the same graph. <strong>Exchangeable</strong> (within the block).',
+                  verdicts: [{ k: 'Swap 1 ↔ 2 leaves the model unchanged?', v: 'yes', c: 'chip-yes' }] }
+            ]);
+        })();
+
+        /* ---------- Claim figures ---------- */
+        makeFigure('fig-a', 'Figure 3 · (a) Randomization ⇒ exchangeability?', [
+            dstate('Coin, blocks known', { phi: 'coin', xy: true, xI: true, xInModel: true, labels: { xs: 'block (known)' } },
+                'A randomized block experiment. The coin cut every arrow from y into I (no amber anywhere), yet the arrow x → y is untouched: the analyst knows block 1 differs from block 5 (blue). Randomization did nothing to the region where exchangeability lives.'),
+            dstate('Coin, one block', { phi: 'coin' },
+                'All runs from the same batch: nothing known distinguishes them and the coin keeps it that way. Exchangeable. This is the situation the claim has in mind.'),
+            dstate('Operator picks "promising" runs', { phi: 'rule', phiSub: 'operator (no coin)', Uy: true, UI: true, labels: { Us: 'looks promising', U: 'U', Up: 'U' } },
+                'Replace the coin with an operator who puts runs that "look promising" on treatment A. A back door y ← U → I opens (amber): "got A" now means "was promising". The full-data model may still be exchangeable, but the <em>observed</em> groups are tilted. This is what randomization protects against.')
+        ]);
+
+        makeFigure('fig-b', 'Figure 4 · (b) Exchangeability requires randomization?', [
+            dstate('First 8 letters answered', { phi: 'rule', phiSub: 'first 8 replies' },
+                'Study the eight schools whose principals reply first. No coin, but no arrow and no back door connects y and I. Exchangeable, and the selection carries no information about outcomes. One such design refutes (b).'),
+            dstate('…but principals differ', { phi: 'rule', phiSub: 'first 8 replies', Uy: true, UI: true, labels: { U: 'U', Up: 'U', Us: 'engaged principal' } },
+                'Engaged principals reply quickly <em>and</em> may run schools where coaching works better. The fork y ← U → I opens. "Was among the first 8" now says something about the outcome.'),
+            dstate('Use a coin instead', { phi: 'coin', Uy: true, labels: { U: 'U', Up: 'U', Us: 'engaged principal' } },
+                'Engaged principals still exist and still affect outcomes (U → y), but a coin has no parents: U cannot point into I. The path is gone without anyone having to think of U. That guarantee is the kernel of truth.')
+        ]);
+
+        makeFigure('fig-c', 'Figure 5 · (c) Randomization ⇒ ignorability?', [
+            dstate('Severity in the model', { phi: 'coin', xy: true, xI: true, xInModel: true, labels: { x: 'x', xp: 'severity', xs: 'severity' } },
+                'The coin is weighted by severity (0.8 vs 0.2), so x → I; severity also drives outcomes, x → y. Because the model conditions on severity (thick ring), the fork I ← x → y is blocked at x (red badge). Randomized and ignorable.'),
+            dstate('Severity dropped from model', { phi: 'coin', xy: true, xI: true, xInModel: false, labels: { x: 'x', xp: 'severity', xs: 'severity' } },
+                'Same randomized design, but the analysis leaves severity out. Nothing blocks the fork any more: I ← x → y is open (amber). The treated group is mostly severe, so "treated" predicts "worse outcome". Still randomized, no longer ignorable.')
+        ]);
+
+        makeFigure('fig-d', 'Figure 6 · (d) Ignorability requires randomization?', [
+            dstate('Hungry gatherer', { phi: 'rule', phiSub: 'hunger (unknown)' },
+                'Samples are recorded only when the gatherer is not hungry. No coin, φ unknown, but no path connects y and I. Ignorable, provided the appetite parameters are distinct from θ (an argument, not a guarantee).'),
+            dstate('…hunger tracks time of day', { phi: 'rule', phiSub: 'hunger (unknown)', Uy: true, UI: true, labels: { U: 'T', Up: 'T', Us: 'time of day' } },
+                'The gatherer gets hungry late in the day, when samples have sat on the bench longer. The fork y ← T → I opens. A coin would have made this impossible by construction.'),
+            dstate('Re-interview on observed income', { phi: 'rule', phiSub: 'deterministic rule', xy: true, xI: true, xInModel: true, labels: { x: 'y¹', xp: 'y(1)', xs: 'first-round income (observed)' } },
+                'Re-interview exactly those whose first-round income y⁽¹⁾ was low: deterministic and data-dependent. But y⁽¹⁾ is <em>observed</em> and conditioned on, so the fork I ← y⁽¹⁾ → y is blocked. MAR holds: ignorable without any randomness at all.')
+        ]);
+
+        makeFigure('fig-e', 'Figure 7 · (e) Ignorability ⇒ exchangeability?', [
+            dstate('Ignorable, blocks known', { phi: 'coin', xy: true, xI: true, xInModel: true, labels: { xs: 'block (known)' } },
+                'Every path between y and I is blocked: fully ignorable. But the blue arrow x → y is a separate region of the graph. Units from different blocks remain distinguishable: exchangeable only given x.'),
+            dstate('Ignorable, no covariates', { phi: 'coin' },
+                'Remove the known covariate and the analyst can no longer tell units apart. Here ignorability ensures that the exchangeability of the full population carries over to the observed units: the kernel of truth.')
+        ]);
+
+        makeFigure('fig-f', 'Figure 8 · (f) Exchangeability requires ignorability?', [
+            dstate('Scale capped at 200', { phi: 'cap', yI: true },
+                'Weights over 200 are not recorded, so y → I directly (amber). Non-ignorable: a "?" means "heavy". Yet nothing distinguishes one recorded weight from another, so the observed data are exchangeable. They just do not follow the population model.'),
+            dstate('Scale with no cap', { phi: 'rule', phiSub: 'random failures' },
+                'Delete the arrow y → I (a scale that only fails at random, say a loose battery). No path remains: ignorable, and the population model applies directly to the recorded weights.')
+        ]);
+
+        /* ---------- Lab ---------- */
+        (function () {
+            const root = document.getElementById('fig-lab');
+            const presets = {
+                'a': { phi: 'coin', xy: true, xI: true, xKnown: true, xInModel: true, Uy: false, UI: false, yI: false },
+                'b': { phi: 'rule', xy: false, xI: false, xKnown: true, xInModel: false, Uy: false, UI: false, yI: false },
+                'c': { phi: 'coin', xy: true, xI: true, xKnown: true, xInModel: false, Uy: false, UI: false, yI: false },
+                'd': { phi: 'rule', xy: false, xI: false, xKnown: true, xInModel: false, Uy: false, UI: false, yI: false },
+                'e': { phi: 'coin', xy: true, xI: true, xKnown: true, xInModel: true, Uy: false, UI: false, yI: false },
+                'f': { phi: 'cap', xy: false, xI: false, xKnown: true, xInModel: false, Uy: false, UI: false, yI: true }
+            };
+            let o = Object.assign({}, presets.a);
+            root.innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-3 border-b border-slate-200 pb-3">
+                    <div class="dag-title ui-text">Figure 9 · Graph lab</div>
+                    <div class="flex flex-wrap gap-1.5 items-center"><span class="ui-text text-xs text-slate-500 mr-1">Start from claim:</span>
+                        ${Object.keys(presets).map(k => `<button class="dag-btn" data-p="${k}">(${k})</button>`).join('')}
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-2"><div class="svgwrap"></div></div>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="dag-title ui-text mb-2">Who decides I?</div>
+                            <label class="lab-toggle"><input type="radio" name="phi" value="coin"> A coin (known φ₀)</label>
+                            <label class="lab-toggle"><input type="radio" name="phi" value="rule"> A rule (unknown φ)</label>
+                            <label class="lab-toggle"><input type="radio" name="phi" value="cap"> A known cap / threshold</label>
+                        </div>
+                        <div>
+                            <div class="dag-title ui-text mb-2">Arrows</div>
+                            <label class="lab-toggle"><input type="checkbox" data-k="xy"> x → y</label>
+                            <label class="lab-toggle"><input type="checkbox" data-k="xI"> x → I</label>
+                            <label class="lab-toggle"><input type="checkbox" data-k="Uy"> U → y (hidden)</label>
+                            <label class="lab-toggle"><input type="checkbox" data-k="UI"> U → I (hidden)</label>
+                            <label class="lab-toggle"><input type="checkbox" data-k="yI"> y → I</label>
+                        </div>
+                        <div>
+                            <div class="dag-title ui-text mb-2">Analyst</div>
+                            <label class="lab-toggle"><input type="checkbox" data-k="xKnown"> x is known to the analyst</label>
+                            <label class="lab-toggle"><input type="checkbox" data-k="xInModel"> x is in the model (conditioned on)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="paths mt-3"></div>
+                <div class="verdicts"></div>
+                <div class="note dag-caption mt-3 text-slate-500"></div>`;
+            function sync() {
+                root.querySelectorAll('input[name=phi]').forEach(r => r.checked = r.value === o.phi);
+                root.querySelectorAll('input[data-k]').forEach(c => c.checked = !!o[c.dataset.k]);
+            }
+            function draw() {
+                if (!o.xKnown) o.xInModel = false;
+                sync();
+                const cfg = design(o);
+                const paths = pathsBetween(cfg, 'I', 'y');
+                paths.forEach(p => { if (p.blocker) p.blockerLabel = cfg.nodes[p.blocker].plain; });
+                root.querySelector('.svgwrap').innerHTML = renderSVG(cfg, paths);
+                root.querySelector('.paths').innerHTML = `<div class="dag-title ui-text mb-1">Paths between I and y (bookkeeping route through y_obs ignored)</div>` + pathListHTML(paths, 'No path at all: which units we saw tells us nothing about their outcomes.');
+                root.querySelector('.verdicts').innerHTML = verdictHTML(designVerdicts(o, paths));
+                let note = '';
+                if (o.phi === 'coin' && (o.UI || o.yI)) note = 'Note: with U → I or y → I the assignment is no longer a pure coin, since a coin has no parents. That is why "Randomized" reads no.';
+                else if (o.phi === 'rule') note = 'With an unknown rule, ignorability also requires φ to be distinct from θ (an assumption the graph cannot check).';
+                root.querySelector('.note').textContent = note;
+            }
+            root.querySelectorAll('input[name=phi]').forEach(r => r.addEventListener('change', () => { o.phi = r.value; draw(); }));
+            root.querySelectorAll('input[data-k]').forEach(c => c.addEventListener('change', () => { o[c.dataset.k] = c.checked; if (c.dataset.k === 'xInModel' && c.checked) o.xKnown = true; draw(); }));
+            root.querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => {
+                o = Object.assign({}, presets[b.dataset.p]);
+                root.querySelectorAll('button[data-p]').forEach(x => x.classList.toggle('active', x === b));
+                draw();
+            }));
+            root.querySelector('button[data-p="a"]').classList.add('active');
+            draw();
+        })();
+    })();
+    </script>
+</body>
+
+</html>
